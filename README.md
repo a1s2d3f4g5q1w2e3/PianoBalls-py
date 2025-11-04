@@ -1,8 +1,8 @@
-\# Piano Balls py
+# Piano Balls py
 
-\#### Video Demo: \[https://youtu.be/rI64rVufr6k](https://youtu.be/a5TyWyW3zEw)
+#### Video Demo: https://youtu.be/a5TyWyW3zEw
 
-\#### Description:
+#### Description:
 
 A simple "game" that creates a virtual environment of "infinite bounce" balls, with a floor that represents the keys of the piano.
 
