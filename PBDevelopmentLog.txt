@@ -1,0 +1,149 @@
+20250423_1251:
+
+So I have a game that outputs midiparser style CSV with the number of the channel in column M
+I would like to create a python function that "quantizes" the millisecond start time values in column B, based on some tempo and beat subdivision.
+For example, if I have the following start times in column B (milliseconds):
+616.6666667
+1866.666667
+3116.666667
+4416.666667
+5850
+7516.666667
+9133.333333
+I might decide to quantize them based on 60 beats per minute tempo and 8 subdivisions of the beat.
+In other words, every 125 milliseconds
+
+I will assume that the first start time - 616.666667 - represents the start of my sequence.
+I will use it as the offset for all other start times.
+Therefore, with the offset included, my update start time values are:
+0
+1250
+2500
+3800
+5233.333333
+6900
+8516.666667
+
+... at this point I am just going to create a prompt for CoPilot below
+----
+Copilot prompt:
+
+I have a CSV file that represents information about various musical notes, each row describing a different note event.
+This information includes the start times of various events, located in column B.
+Column A contains event type identifier, like "N", or "R", or something else.
+The start time values in column B are milliseconds.
+I might have the following start times in column B (milliseconds) for rows that have "N" in column A (Example 1):
+616.6666667
+1866.666667
+3116.666667
+4416.666667
+5850
+7516.666667
+9133.333333
+
+I want to build a python function quantize_csv(path_to_csv, ev_type_col_index=1, offset_event_id="N", start_time_col_idx=2, tempo_beats_per_minute=60, subdivision=8).
+The job of quantize_csv would be to walk through the start time values located in the column specified by start_col_idx (Col B by default).
+It would first make sure to sort the input csv by start time values in the start_time_col_idx column.
+It would then locate the first row containing the offset_event_id string.
+It would use the start time value in that row to offset every other row's start time in the CSV.
+Any start times that result in a value that is less than 0 will need to be set to 0 (for example, for rows with other event type identifiers before the offset_event_id row is encountered.
+Start time values from Example 1 should, therefore, become the following(Example 2):
+0
+1250
+2500
+3800
+5233.333333
+6900
+8516.666667
+
+With the start time offset thus applied, I will now quantize these values according to the tempo_beats_per_minute and subdivision parameters.
+For example, when the default values of tempo_beats_per_minute=60, subdivision=8 are used, the quantization grid will be defined as follows:
+milliseconds_per_beat = (60 / tempo_beats_per_minute) * 1000 #1000 ms
+quantization_step = milliseconds_per_beat / subdivisions #125 ms
+quantization_grid = {0, 125, 250, 375, 500, 625, 750, 875, 1000, 1125, 1250, 1375, 1500, ... }
+
+We will then compare each start time value with this grid and change the start time in the CSV to the closest value in the grid.
+
+Applying this logic to Example 2, we get the following new start time values:
+0
+1250
+2500
+3750
+5250
+6875
+8500
+
+After processing the start time values, a new CSV file should be written, based on the path_to_csv and tempo_beats_per_minute, subdivision values.
+For example, if path_to_csv=C:\temp\input.csv, tempo_beats_per_minute=60, subdivision=8 then the output CSV file's path should be c:\temp\input-60bpm8div.csv
+
+Also, in the __main__ part of the python module provide the logic that allows me to input each of the parameters to the quantize_csv function from the command line.
+For example:
+python qunatize_csv.py "c:\temp\input.csv" 1 N 2 60 8
+
+Please provide the necessary code to implement this logic.
+----
+[sent]Copilot Think Deeper produced a good function
+----
+Thank you. This function performs as expected.
+I want to slightly update the logic of this function, if you don't mind.
+Add one more parameter to the function - tempo_output_column_idx:
+quantize_csv(path_to_csv, ev_type_col_index=1, offset_event_id="N", start_time_col_idx=2, tempo_beats_per_minute=60, subdivision=8, tempo_output_column_idx=14)
+This parameter specifies the column index that will contain the tempo_beats_per_minute value, copied into every row in the output CSV.
+This also means that any data that existed in the input CSV in column specified by tempo_output_column_idx should be overwritten.
+However, if this occurs, an alert should be printed to the console.
+So, please add this logic to the output CSV writing code.
+Also, if it doesn't already exist in the input CSV, I want the first row of the output file to contain the following:
+#,start times,dur or ped,nn,vel on, vel off, ks, ksd, rel time, comment 1, comment 2, freq, midi channel, bpm
+This means that when the input CSV is sorted by start times (in column B), it should ignore the top row, if the top row's value in column B is non-numeric.
+Please provide the updated logic for this function.
+---
+[sent]received a good function
+----
+
+Thank you. This works as expected.
+I now want to produce another function called convert_csv_to_mid(path_to_csv, ticks_per_beat_midi_resolution=840)
+
+The job of this function is to read in a CSV file that represents MIDI data and create a multi track MIDI file (MIDI File Format: 1) where events in different midi channels are collect in individual tracks.
+The tick resolution of the MIDI file represents the unit of time for delta timing (840 ticks per beat by default).
+
+The format of the input CSV file is such that it should give all the necessary information to create a valid MIDI file.
+I will now carefully describe the data contained in each CSV column.
+column A contains either L, M, R or N.
+N means that the event in the current row is a note event
+R means that the event in the current row is continuous controller 64 (sustain pedal).
+M means that the event in the current row is continuous controller 66 (sostenuto pedal).
+L means that the event in the current row is continuous controller 67 (soft pedal).
+Column B contains the start time of the event in milliseconds. 
+Column C can contain two different types of value:
+- If an event is R, M or L, it means that column C contains its value. For example row R, 1000, 127,,, means that sustain pedal continuous controller with the value of 127 should occur at 1000 milliseconds in the midi file.
+- IF an event is N (note), then the Column C means its duration, in other words, the time difference between the note on event and the note off event.
+Column D contains the note event's note number value
+Column E contains the note event's note on velocity value
+Column F contains the note event's note off velocity value
+Values in Columns G, H, I, J, K and L can be ignored.
+Column M contains the midi channel value and should be used to separate events into separate tracks. Note that R, L, or M events do not have a midi channel value, meaning that the should be copied to every single MIDI track.
+Finally, Column N, the "bpm" column, contains the current MIDI tempo value and should update in Track 1 only whenever it changes.
+
+When using the input csv data the function's code should, of course, check for any invalid values (like nn that is greater than 127, for example).
+
+It will be important to create a good function that converts absolute time stamps into the delta midi ticks.
+I assume that there exist many midi generating libraries for python that you can use for this task.
+
+Please, provide the code for the convert_csv_to_mid module.
+As before, please include the necessary logic in __main__ that allows me to call this function from the command line.
+----
+[sent]received a good function
+---
+Thanks - this works very nicely.
+I'd like to complicate the logic of the quantization in quantize_csv to be able to exclude certain rhythmic positions of the quantization_grid.
+For example, I might set subdivision=12, which means that at tempo_beats_per_minute=60, by default, there would be a quantization_grid value at the following millisecond positions:
+0, 83.3333, 166.6667, 250, 333.3333, 416.6667, 500, 583.3333, 666.6667, 750, 833.3333, 916.6667.
+I would like to create another optional parameter called quantization_filter, which would be set to None by default, but could also be set to a list of 0 or 1 values, to show which quantization grid values to dismiss.
+For example, quantization_filter=[1,0,0,1,1,0,1,0,1,1,0,0].
+The function should make sure that the length of the quantization_filter list matches the value of subdivision.
+Applying the above quantization_filter to our example, we are left only with the following values:
+0, 250, 333.3333, 500, 666.6667, 750 which are then used to quantize the start times.
+In other words, only the values corresponding to 1 in quantization_filter should remain.
+Please, provide the updated code to function qunatize_csv including this logic
+----
+[sent]

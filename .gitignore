@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+env/
+venv/
+ENV/
+.venv/
+
+# IDEs
+.vscode/
+.idea/
+
+# Distribution/build
+build/
+dist/
+*.egg-info/
+pip-wheel-metadata/
+
+# Resources or generated data you don't want in git
+*.log
+*.db
+
+# OS
+Thumbs.db
+.DS_Store
